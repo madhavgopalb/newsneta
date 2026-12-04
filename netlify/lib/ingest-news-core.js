@@ -1,10 +1,11 @@
 const crypto = require("node:crypto");
 const { handler: fetchNews, _test: newsTest } = require("./news-core");
+const { feedsEnabled } = require("./feed-control");
 
 // Transaction-scoped locks are required with pooled Postgres connections. The
 // new key intentionally bypasses any orphaned session lock from older deploys.
 const LOCK_ID = 638281003;
-const DEFAULT_CATEGORIES = ["latest", "ap", "telangana", "politics", "national", "international", "cinema", "sports", "cricket", "technology", "business", "education", "jobs", "viral"];
+const DEFAULT_CATEGORIES = ["latest", "ap", "telangana", "politics", "general", "national", "international", "devotional", "cinema", "sports", "cricket", "technology", "business", "education", "jobs", "viral"];
 const MAX_RETRIES = 2;
 const DEFAULT_MEDIA_ENRICH_BUDGET = 12;
 
@@ -269,6 +270,7 @@ exports.handler = async function handler(getDatabase, categoryOverride = null) {
   mediaBudget.remaining = mediaBudget.initial;
   let runId;
   let transactionOpen = false;
+  let pausedDuringRun = false;
 
   try {
     await client.query("BEGIN");
@@ -279,6 +281,11 @@ exports.handler = async function handler(getDatabase, categoryOverride = null) {
       transactionOpen = false;
       return { statusCode: 202, body: JSON.stringify({ status: "skipped", reason: "ingestion-already-running" }) };
     }
+    if (!(await feedsEnabled(client))) {
+      await client.query("ROLLBACK");
+      transactionOpen = false;
+      return { statusCode: 200, body: JSON.stringify({ status: "paused", reason: "feed-ingestion-disabled", categories: selected, totals }) };
+    }
     const run = await client.query("INSERT INTO ingestion_runs (provider, status, categories) VALUES ($1, 'running', $2::jsonb) RETURNING id", ["newsneta-feed-pipeline", JSON.stringify(selected)]);
     runId = run.rows[0].id;
 
@@ -287,6 +294,11 @@ exports.handler = async function handler(getDatabase, categoryOverride = null) {
     const concurrency = Math.max(1, Math.min(3, Number.isFinite(requestedConcurrency) ? requestedConcurrency : 2));
     await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
       while (queue.length) {
+        if (!(await feedsEnabled(client))) {
+          pausedDuringRun = true;
+          queue.length = 0;
+          break;
+        }
         const category = queue.shift();
         try {
           const result = await ingestCategory(client, category, getDatabase, mediaBudget);
@@ -297,7 +309,9 @@ exports.handler = async function handler(getDatabase, categoryOverride = null) {
       }
     }));
 
-    const status = errors.length === selected.length
+    const status = pausedDuringRun
+      ? "paused"
+      : errors.length === selected.length
       ? "failed"
       : errors.length
         ? "partial"
@@ -313,7 +327,7 @@ exports.handler = async function handler(getDatabase, categoryOverride = null) {
     });
     await client.query("COMMIT");
     transactionOpen = false;
-    return { statusCode: status === "failed" ? 502 : 200, body: JSON.stringify({ status, durationMs, categories: selected, totals, errors }) };
+    return { statusCode: status === "failed" ? 502 : 200, body: JSON.stringify({ status, reason: pausedDuringRun ? "feed-ingestion-disabled" : undefined, durationMs, categories: selected, totals, errors }) };
   } catch (error) {
     if (transactionOpen) {
       await client.query("ROLLBACK").catch(() => {});

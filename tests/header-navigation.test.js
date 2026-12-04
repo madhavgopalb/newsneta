@@ -23,13 +23,46 @@ test("drawer and ribbon are rendered from the shared category and district maste
   assert.match(page, /function setupNav\(\)/);
 });
 
-test("editorial ribbon has exactly the required 15 destinations in order", () => {
+test("editorial ribbon includes General and Devotional in the approved order", () => {
   const block = page.match(/const categories = \[([\s\S]*?)\n\];/)?.[1] || "";
   const ids = [...block.matchAll(/\["([^"]+)","[^"]+"\]/g)].map(match=>match[1]);
   assert.deepEqual(["home", ...ids], [
-    "home","latest","international","telangana","ap","politics","crime","lifestyle",
-    "cinema","business","sports","health","education","special","advertisements"
+    "home","latest","international","telangana","ap","politics","general","crime","lifestyle",
+    "devotional","cinema","business","sports","health","education","special","advertisements"
   ]);
+});
+
+test("new categories use all supported interface translations", () => {
+  assert.match(page, /general:"సాధారణ వార్తలు"/);
+  assert.match(page, /devotional:"ఆధ్యాత్మికం"/);
+  assert.match(page, /general:"सामान्य समाचार"/);
+  assert.match(page, /devotional:"आध्यात्मिक"/);
+  assert.match(page, /\["general","General"\]/);
+  assert.match(page, /\["devotional","Devotional"\]/);
+});
+
+test("category routes survive direct access and browser history", () => {
+  assert.match(netlify, /from = "\/category\/\*"/);
+  assert.match(page, /function categoryFromPath\(pathname = location\.pathname\)/);
+  assert.match(page, /function navigateToCategory\(category/);
+  assert.match(page, /history\.pushState\(\{category\}/);
+  assert.match(page, /window\.addEventListener\("popstate"/);
+});
+
+test("home, quick latest and footer destinations use permanent actionable routes", () => {
+  assert.match(page, /nav\.innerHTML = `<a href="\/" data-home="true"/);
+  assert.match(page, /id="quickLatest" href="\/category\/latest" data-category-tile="latest"/);
+  assert.match(page, /href="\/category\/national" data-category-tile="national"/);
+  assert.match(page, /href="\/category\/international" data-category-tile="international"/);
+  assert.match(page, /id="footerNewsroomLogin"/);
+  assert.match(page, /footerNewsroomLogin"\)\?\.addEventListener/);
+});
+
+test("story links are permanent and article images reserve layout space", () => {
+  assert.match(page, /function storyHref\(story\)/);
+  assert.match(page, /href="\$\{escapeAttr\(storyHref\(story\)\)\}"/);
+  assert.match(page, /width="640" height="360"/);
+  assert.match(page, /fetchpriority="high"/);
 });
 
 test("mobile navigation is isolated, scrollable, and moves account actions into the drawer", () => {

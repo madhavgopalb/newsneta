@@ -8,7 +8,7 @@ import cmsAuth from "../lib/cms-auth.js";
 const { handler: runIngestion } = ingestionCore;
 const ALLOWED_CATEGORIES = new Set([
   "latest", "ap", "telangana", "politics", "national", "international",
-  "cinema", "sports", "cricket", "technology", "business", "education",
+  "general", "devotional", "cinema", "sports", "cricket", "technology", "business", "education",
   "jobs", "viral"
 ]);
 const ALLOWED_ALIASES = new Set(["andhra", "andhra-pradesh", "andhrapradesh", "tg", "ts", "tech", "world", "india"]);

@@ -1568,14 +1568,14 @@ body{background:var(--bg)}
    <div class="nav-scroll-shell">
     <button class="nav-scroll-btn" id="navScrollPrev" type="button" aria-label="Previous menu items">‹</button>
     <nav class="nav" aria-label="News categories" id="categoryNav">
-     <a href="#home" data-home="true" class="active" aria-label="Home">Home</a>
-     <a href="#latestGrid" data-cat="latest">Latest</a>
-     <a href="#latestGrid" data-cat="politics">Politics</a>
-     <a href="#latestGrid" data-cat="ap">Andhra Pradesh</a>
-     <a href="#latestGrid" data-cat="telangana">Telangana</a>
-     <a href="#latestGrid" data-cat="cinema">Cinema</a>
-     <a href="#latestGrid" data-cat="sports">Sports</a>
-     <a href="#latestGrid" data-cat="technology">Technology</a>
+     <a href="/" data-home="true" class="active" aria-label="Home">Home</a>
+     <a href="/category/latest" data-cat="latest">Latest</a>
+     <a href="/category/politics" data-cat="politics">Politics</a>
+     <a href="/andhra-pradesh" data-cat="ap">Andhra Pradesh</a>
+     <a href="/telangana" data-cat="telangana">Telangana</a>
+     <a href="/category/cinema" data-cat="cinema">Cinema</a>
+     <a href="/category/sports" data-cat="sports">Sports</a>
+     <a href="/category/technology" data-cat="technology">Technology</a>
     </nav>
     <button class="nav-scroll-btn" id="navScrollNext" type="button" aria-label="Next menu items">›</button>
    </div>
@@ -1611,7 +1611,7 @@ body{background:var(--bg)}
  <div class="edition-strip" aria-label="NewsNeta quick services">
   <div class="edition-inner">
    <div class="quick-editions">
-     <a class="quick-pill live" id="quickLatest" href="#latestGrid">Latest</a>
+     <a class="quick-pill live" id="quickLatest" href="/category/latest" data-category-tile="latest">Latest</a>
      <a class="quick-pill" id="quickVideos" href="#reels">Videos</a>
      <a class="quick-pill" href="/andhra-pradesh" data-region-route="ap">Andhra Pradesh</a>
      <a class="quick-pill" href="/telangana" data-region-route="telangana">Telangana</a>
@@ -1779,6 +1779,10 @@ body{background:var(--bg)}
     </div>
    </section>
    <section class="editorial-section" id="politicsNews" data-home-feed="politics"></section>
+   <div class="regional-pair" id="generalDevotionalNews" hidden>
+    <section class="editorial-section" id="generalNews" data-home-feed="general"></section>
+    <section class="editorial-section" id="devotionalNews" data-home-feed="devotional"></section>
+   </div>
    <section class="editorial-section" id="specialNews" data-home-feed="special"></section>
    <div class="regional-pair">
     <section class="editorial-section" id="cinemaNews" data-home-feed="cinema"></section>
@@ -1920,10 +1924,10 @@ body{background:var(--bg)}
     <img data-brand-logo data-brand-variant="footer" src="assets/brand/v1/wordmark-mobile.png" alt="NewsNeta official logo" width="720" height="310">
     <p>Andhra Pradesh, Telangana, district and national news with clear Telugu reporting and responsible editorial review.</p>
    </div>
-   <nav class="footer-col" aria-label="News sections"><strong>News</strong><a href="/andhra-pradesh" data-region-route="ap">Andhra Pradesh</a><a href="/telangana" data-region-route="telangana">Telangana</a><a href="#latestGrid" data-cat="national">National</a><a href="#latestGrid" data-cat="international">International</a><a href="#latestGrid" data-cat="politics">Politics</a></nav>
+   <nav class="footer-col" aria-label="News sections"><strong>News</strong><a href="/andhra-pradesh" data-region-route="ap">Andhra Pradesh</a><a href="/telangana" data-region-route="telangana">Telangana</a><a href="/category/national" data-category-tile="national">National</a><a href="/category/international" data-category-tile="international">International</a><a href="/category/politics" data-category-tile="politics">Politics</a></nav>
    <nav class="footer-col" aria-label="NewsNeta features"><strong>Features</strong><a href="#reels">Shorts & Videos</a><a href="#photoNews">Photo News</a><a href="#latestGrid">Fact Check</a><a href="#latestGrid">Explainers</a></nav>
-   <nav class="footer-col" aria-label="Company"><strong>Company</strong><a href="#">About NewsNeta</a><a href="#">Contact</a><a href="#">Advertise</a><a href="#">Careers</a></nav>
-   <nav class="footer-col" aria-label="Legal"><strong>Legal</strong><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Corrections</a><a href="#publishingDesk">Newsroom Login</a></nav>
+   <nav class="footer-col" aria-label="Company"><strong>Company</strong><a href="mailto:editor@newsneta.com?subject=About%20NewsNeta">About NewsNeta</a><a href="mailto:editor@newsneta.com?subject=NewsNeta%20contact">Contact</a><a href="mailto:ads@newsneta.com?subject=Advertise%20with%20NewsNeta">Advertise</a><a href="mailto:editor@newsneta.com?subject=NewsNeta%20careers">Careers</a></nav>
+   <nav class="footer-col" aria-label="Legal"><strong>Legal</strong><a href="mailto:editor@newsneta.com?subject=NewsNeta%20privacy">Privacy</a><a href="mailto:editor@newsneta.com?subject=NewsNeta%20terms">Terms</a><a href="mailto:editor@newsneta.com?subject=NewsNeta%20correction">Corrections</a><a href="/#newsroom-login" id="footerNewsroomLogin">Newsroom Login</a></nav>
   </div>
  </footer>
 
@@ -2029,8 +2033,8 @@ body{background:var(--bg)}
  </div>
 
  <nav class="bottom-nav" aria-label="Mobile navigation">
-  <a href="#"><span>⌂</span>Home</a>
-  <a href="#latestGrid"><span>≡</span>Latest</a>
+  <a href="/"><span>⌂</span>Home</a>
+  <a href="/category/latest" data-category-tile="latest"><span>≡</span>Latest</a>
   <a href="#reels"><span>▯</span>Shorts</a>
   <a href="#districtNewsSection"><span>⌖</span>Local</a>
   <a href="#categoryNav"><span>☰</span>More</a>
@@ -2041,17 +2045,18 @@ body{background:var(--bg)}
 <script>
 const categories = [
  ["latest","Latest News"],["international","World"],["telangana","Telangana"],["ap","Andhra Pradesh"],
- ["politics","Politics"],["crime","Crime"],["lifestyle","Lifestyle"],["cinema","Cinema"],
+ ["politics","Politics"],["general","General"],["crime","Crime"],["lifestyle","Lifestyle"],["devotional","Devotional"],["cinema","Cinema"],
  ["business","Business"],["sports","Sports"],["health","Health"],["education","Education"],
  ["special","Special Stories"],["advertisements","Advertisements"]
 ];
 
-const APP_BUILD_VERSION = "newsneta-web-v98";
-const APP_ACTIVE_CACHE = "newsneta-pwa-v98";
+const APP_BUILD_VERSION = "newsneta-web-v99";
+const APP_ACTIVE_CACHE = "newsneta-pwa-v99";
 const APP_CACHE_PREFIX = "newsneta-pwa-";
 const refreshIntervalMs = 2 * 60 * 1000;
 const categoryRefreshIntervalMs = 5 * 60 * 1000;
 const newsRequestTimeoutMs = 12000;
+const newsRequestInFlight = new Map();
 const isLocalPreview = ["localhost","127.0.0.1","::1"].includes(location.hostname);
 const productionNewsOrigin = "https://newsneta.com";
 
@@ -2380,7 +2385,7 @@ let isRefreshingNews = false;
 let lastRefreshError = "";
 let districtStories = [];
 const homepageFeeds = {};
-const homepageFeedCategories = ["ap","telangana","politics","special","cinema","sports","national","international","business","technology","jobs"];
+const homepageFeedCategories = ["ap","telangana","politics","general","devotional","special","cinema","sports","national","international","business","technology","jobs"];
 let lastRefreshAt = null;
 let lastHomepageRefreshAt = null;
 let refreshCount = 0;
@@ -2438,8 +2443,8 @@ const uiTextBase = {
 };
 
 const categoryTranslationsBase = {
- en:{politics:"Politics",telangana:"Telangana",ap:"Andhra Pradesh",national:"National",international:"International",cinema:"Cinema",sports:"Sports",technology:"Technology",business:"Business",viral:"Viral"},
- te:{politics:"రాజకీయాలు",telangana:"తెలంగాణ",ap:"ఆంధ్రప్రదేశ్",national:"జాతీయం",international:"అంతర్జాతీయం",cinema:"సినిమా",sports:"క్రీడలు",technology:"టెక్నాలజీ",business:"బిజినెస్",viral:"వైరల్"}
+ en:{politics:"Politics",general:"General",devotional:"Devotional",telangana:"Telangana",ap:"Andhra Pradesh",national:"National",international:"International",cinema:"Cinema",sports:"Sports",technology:"Technology",business:"Business",viral:"Viral"},
+ te:{politics:"రాజకీయాలు",general:"సాధారణ వార్తలు",devotional:"ఆధ్యాత్మికం",telangana:"తెలంగాణ",ap:"ఆంధ్రప్రదేశ్",national:"జాతీయం",international:"అంతర్జాతీయం",cinema:"సినిమా",sports:"క్రీడలు",technology:"టెక్నాలజీ",business:"బిజినెస్",viral:"వైరల్"}
 };
 
 const uiText = {
@@ -2482,9 +2487,9 @@ const uiText = {
 };
 
 const categoryTranslations = {
- en:{politics:"Politics",telangana:"Telangana",ap:"Andhra Pradesh",national:"National",international:"International",cinema:"Cinema",sports:"Sports",technology:"Technology",business:"Business",viral:"Viral"},
- te:{politics:"రాజకీయాలు",telangana:"తెలంగాణ",ap:"ఆంధ్రప్రదేశ్",national:"జాతీయం",international:"అంతర్జాతీయం",cinema:"సినిమా",sports:"క్రీడలు",technology:"టెక్నాలజీ",business:"బిజినెస్",viral:"వైరల్"},
- hi:{politics:"राजनीति",telangana:"तेलंगाना",ap:"आंध्र प्रदेश",national:"राष्ट्रीय",international:"अंतरराष्ट्रीय",cinema:"सिनेमा",sports:"खेल",technology:"टेक्नोलॉजी",business:"बिजनेस",viral:"वायरल"}
+ en:{politics:"Politics",general:"General",devotional:"Devotional",telangana:"Telangana",ap:"Andhra Pradesh",national:"National",international:"International",cinema:"Cinema",sports:"Sports",technology:"Technology",business:"Business",viral:"Viral"},
+ te:{politics:"రాజకీయాలు",general:"సాధారణ వార్తలు",devotional:"ఆధ్యాత్మికం",telangana:"తెలంగాణ",ap:"ఆంధ్రప్రదేశ్",national:"జాతీయం",international:"అంతర్జాతీయం",cinema:"సినిమా",sports:"క్రీడలు",technology:"టెక్నాలజీ",business:"బిజినెస్",viral:"వైరల్"},
+ hi:{politics:"राजनीति",general:"सामान्य समाचार",devotional:"आध्यात्मिक",telangana:"तेलंगाना",ap:"आंध्र प्रदेश",national:"राष्ट्रीय",international:"अंतरराष्ट्रीय",cinema:"सिनेमा",sports:"खेल",technology:"टेक्नोलॉजी",business:"बिजनेस",viral:"वायरल"}
 };
 
 function t(key){
@@ -2492,13 +2497,13 @@ function t(key){
 }
 
 Object.assign(categoryTranslations.en, {
- latest:"Latest News", international:"World", education:"Education", health:"Health", crime:"Crime", lifestyle:"Lifestyle", special:"Special Stories", advertisements:"Advertisements"
+ latest:"Latest News", international:"World", general:"General", devotional:"Devotional", education:"Education", health:"Health", crime:"Crime", lifestyle:"Lifestyle", special:"Special Stories", advertisements:"Advertisements"
 });
 Object.assign(categoryTranslations.te, {
- latest:"తాజా వార్తలు", politics:"రాజకీయాలు", telangana:"తెలంగాణ", ap:"ఆంధ్రప్రదేశ్", international:"ప్రపంచం", business:"బిజినెస్", sports:"క్రీడలు", cinema:"సినిమా", education:"విద్య", health:"ఆరోగ్యం", crime:"క్రైమ్", lifestyle:"జీవనశైలి", special:"ప్రత్యేక కథనాలు", advertisements:"ప్రకటనలు"
+ latest:"తాజా వార్తలు", politics:"రాజకీయాలు", general:"సాధారణ వార్తలు", devotional:"ఆధ్యాత్మికం", telangana:"తెలంగాణ", ap:"ఆంధ్రప్రదేశ్", international:"ప్రపంచం", business:"బిజినెస్", sports:"క్రీడలు", cinema:"సినిమా", education:"విద్య", health:"ఆరోగ్యం", crime:"క్రైమ్", lifestyle:"జీవనశైలి", special:"ప్రత్యేక కథనాలు", advertisements:"ప్రకటనలు"
 });
 Object.assign(categoryTranslations.hi, {
- latest:"ताजा खबरें", district:"जिला समाचार", cricket:"क्रिकेट", entertainment:"मनोरंजन", education:"शिक्षा", health:"स्वास्थ्य", crime:"क्राइम", weather:"मौसम", jobs:"नौकरियां", lifestyle:"लाइफस्टाइल"
+ latest:"ताजा खबरें", general:"सामान्य समाचार", devotional:"आध्यात्मिक", district:"जिला समाचार", cricket:"क्रिकेट", entertainment:"मनोरंजन", education:"शिक्षा", health:"स्वास्थ्य", crime:"क्राइम", weather:"मौसम", jobs:"नौकरियां", lifestyle:"लाइफस्टाइल"
 });
 
 function categoryLabel(id,label){
@@ -2550,6 +2555,17 @@ function regionalUrl(state, district=""){
  return district ? `${base}/${districtSlug(district)}` : base;
 }
 
+function categoryPath(category){
+ if(category === "telangana" || category === "ap") return regionalPath(category);
+ return `/category/${encodeURIComponent(category || "latest")}`;
+}
+
+function categoryFromPath(pathname = location.pathname){
+ const match = String(pathname || "").match(/^\/category\/([^/]+)\/?$/i);
+ const requested = match ? decodeURIComponent(match[1]).toLowerCase() : "";
+ return categories.some(([id])=>id === requested) ? requested : "";
+}
+
 function regionalStateFromPath(pathname = location.pathname){
  const normalized = String(pathname || "/").replace(/\/+$/, "") || "/";
  if(normalized === "/telangana" || normalized.startsWith("/telangana/")) return "telangana";
@@ -2566,12 +2582,33 @@ function syncRegionalNav(state){
  const nav = document.getElementById("categoryNav");
  nav?.querySelectorAll("a,.nav-trigger").forEach(item=>item.classList.remove("active"));
  if(state){
-  nav?.querySelector(`[data-state-trigger="${state}"]`)?.classList.add("active");
+  (nav?.querySelector(`[data-state-trigger="${state}"]`) || nav?.querySelector(`[data-cat="${state}"]`))?.classList.add("active");
  }else{
   nav?.querySelector('[data-home="true"]')?.classList.add("active");
  }
  const active = nav?.querySelector(".active");
  active?.scrollIntoView?.({behavior:"smooth",block:"nearest",inline:"center"});
+}
+
+async function navigateToCategory(category, {historyMode="push",scroll=true} = {}){
+ if(!categories.some(([id])=>id === category) || ["telangana","ap"].includes(category)) return;
+ closeDistrictNavigation({closeDrawer:true});
+ activeNewsCategory = category;
+ activeDistrictFilter = null;
+ latestPage = 1;
+ syncRegionalNav(category);
+ const url = new URL(location.href);
+ url.pathname = categoryPath(category);
+ url.search = "";
+ if(historyMode === "push") history.pushState({category}, "", url);
+ else if(historyMode === "replace") history.replaceState({category}, "", url);
+ if(category === "advertisements"){
+  const latestTitle = document.getElementById("latestTitle");
+  const latestGrid = document.getElementById("latestGrid");
+  if(latestTitle) latestTitle.textContent = categoryLabel("advertisements","Advertisements");
+  if(latestGrid) latestGrid.innerHTML = `<article class="mini-card"><h3>${escapeHtml(categoryLabel("advertisements","Advertisements"))}</h3><p class="summary">${currentLanguage === "te" ? "ప్రస్తుతం ప్రకటనలు అందుబాటులో లేవు." : "There are no advertisements available right now."}</p></article>`;
+ }else await loadNews(category,true);
+ if(scroll) document.getElementById("latestNewsSection")?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 function closeDistrictNavigation({closeDrawer=false} = {}){
@@ -2615,6 +2652,14 @@ async function navigateToRegionalNews(state, {historyMode="push", district="", s
 function applyRegionalRoute({load=true, scroll=false} = {}){
  const state = regionalStateFromPath();
  if(!state){
+  const category = categoryFromPath();
+  if(category){
+   activeNewsCategory = category;
+   activeDistrictFilter = null;
+   syncRegionalNav(category);
+   if(load) navigateToCategory(category,{historyMode:"none",scroll});
+   return;
+  }
   activeNewsCategory = "latest";
   activeDistrictFilter = null;
   syncRegionalNav(null);
@@ -2653,11 +2698,11 @@ function positionDistrictSubmenu(item){
 
 function setupNav(){
  const nav = document.getElementById("categoryNav");
- nav.innerHTML = `<a href="#home" data-home="true" data-mobile-primary class="active" aria-label="Home">${t("home")}</a>` + categories
+ nav.innerHTML = `<a href="/" data-home="true" data-mobile-primary class="active" aria-label="Home">${t("home")}</a>` + categories
   .map(([id,label])=>{
    const translated = categoryLabel(id,label);
    if(id === "telangana" || id === "ap") return districtSubmenuMarkup(id, translated);
-    return `<a href="#latestGrid" data-cat="${id}" ${id === "special" ? `data-mobile-primary aria-label="${escapeAttr(translated)}"` : ""}>${id === "special" ? `<span class="desktop-nav-label">${translated}</span><span class="mobile-nav-label">Special</span>` : translated}</a>`;
+    return `<a href="${categoryPath(id)}" data-cat="${id}" ${id === "special" ? `data-mobile-primary aria-label="${escapeAttr(translated)}"` : ""}>${id === "special" ? `<span class="desktop-nav-label">${translated}</span><span class="mobile-nav-label">Special</span>` : translated}</a>`;
   }).join("");
  nav.addEventListener("click", event=>{
   const trigger = event.target.closest("[data-state-trigger]");
@@ -2721,6 +2766,7 @@ function setupNav(){
    if(location.pathname !== "/") history.pushState({category:"latest"}, "", "/");
    return;
   }
+  event.preventDefault();
   activeDistrictFilter = null;
   closeDistrictNavigation({closeDrawer:true});
   const telanganaMenuSelect = document.getElementById("telanganaMenuSelect");
@@ -2731,22 +2777,13 @@ function setupNav(){
   link.classList.add("active");
   link.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});
   activeNewsCategory = link.dataset.cat || "latest";
-  if(activeNewsCategory === "advertisements"){
-   latestPage = 1;
-   const latestTitle = document.getElementById("latestTitle");
-   const latestGrid = document.getElementById("latestGrid");
-   if(latestTitle) latestTitle.textContent = categoryLabel("advertisements","Advertisements");
-   if(latestGrid) latestGrid.innerHTML = `<article class="mini-card"><h3>${escapeHtml(categoryLabel("advertisements","Advertisements"))}</h3><p class="summary">${currentLanguage === "te" ? "ప్రస్తుతం ప్రకటనలు అందుబాటులో లేవు." : "There are no advertisements available right now."}</p></article>`;
-   document.getElementById("latestNewsSection")?.scrollIntoView({behavior:"smooth",block:"start"});
-   return;
-  }
   const districtMenu = document.querySelector(".nav-districts");
   if(districtMenu){
    const state = link.dataset.cat === "telangana" ? "telangana" : link.dataset.cat === "ap" ? "ap" : "";
    districtMenu.classList.toggle("show", Boolean(state));
    districtMenu.dataset.activeState = state;
   }
-  loadNews(link.dataset.cat);
+  navigateToCategory(activeNewsCategory,{historyMode:"push"});
  });
  nav.addEventListener("pointerenter", event=>{
   const item = event.target.closest?.(".nav-item[data-state-menu]");
@@ -2794,7 +2831,7 @@ function drawerNavMarkup(){
    const stateActive = activeNewsCategory === id;
    return `<div class="drawer-state ${stateActive ? "open" : ""}" data-drawer-state="${id}"><div class="drawer-state-row"><a class="${stateActive && !activeDistrictFilter ? "active" : ""}" href="${regionalPath(id)}" data-drawer-region-all="${id}">${translated}</a><button class="drawer-state-trigger ${stateActive ? "active" : ""}" type="button" aria-expanded="${stateActive}" aria-controls="${controlsId}" aria-label="Expand ${escapeAttr(translated)} districts"><span aria-hidden="true">${stateActive ? "−" : "+"}</span></button></div><div class="drawer-districts" id="${controlsId}" role="menu"><a href="${regionalPath(id)}" data-drawer-region-all="${id}">${allLabel}</a>${[...districts[id]].sort((a,b)=>a.localeCompare(b,"en")).map(district=>`<a class="${activeDistrictFilter?.state === id && activeDistrictFilter?.district === district ? "active" : ""}" href="${regionalUrl(id,district)}" role="menuitem" data-drawer-district="${escapeAttr(district)}" data-drawer-region="${id}">${district}</a>`).join("")}</div></div>`;
   }
-  return `<a class="${activeNewsCategory === id ? "active" : ""}" href="#latestGrid" data-drawer-category="${id}">${translated}</a>`;
+  return `<a class="${activeNewsCategory === id ? "active" : ""}" href="${categoryPath(id)}" data-drawer-category="${id}">${translated}</a>`;
  }).join("");
 }
 
@@ -2848,8 +2885,7 @@ function setupHeaderNavigation(){
     document.querySelector(`[data-cat="advertisements"]`)?.click();
     return;
    }
-   loadNews(activeNewsCategory,true);
-   document.getElementById("latestNewsSection")?.scrollIntoView({behavior:"smooth",block:"start"});
+   navigateToCategory(activeNewsCategory,{historyMode:"push"});
    return;
   }
   if(event.target.closest("[data-drawer-home]")){ event.preventDefault(); close(); history.pushState({category:"latest"},"","/"); applyRegionalRoute({load:true,scroll:true}); }
@@ -3090,6 +3126,15 @@ function absoluteMediaUrl(value){
 }
 
 async function fetchNewsPayload(url, context = {}){
+ let requestKey = String(url);
+ try{
+  const normalized = new URL(url, location.origin);
+  normalized.searchParams.delete("refresh");
+  normalized.searchParams.delete("force");
+  requestKey = normalized.pathname + normalized.search;
+ }catch(error){}
+ if(newsRequestInFlight.has(requestKey)) return newsRequestInFlight.get(requestKey);
+ const request = (async()=>{
  const controller = new AbortController();
  const timeout = setTimeout(()=>controller.abort(), newsRequestTimeoutMs);
  try{
@@ -3114,6 +3159,10 @@ async function fetchNewsPayload(url, context = {}){
  }finally{
   clearTimeout(timeout);
  }
+ })();
+ newsRequestInFlight.set(requestKey,request);
+ try{ return await request; }
+ finally{ if(newsRequestInFlight.get(requestKey) === request) newsRequestInFlight.delete(requestKey); }
 }
 
 function extractSourceImage(item){
@@ -3186,7 +3235,8 @@ function storyImageMarkup(story, {alt = story?.title || "", loading = "lazy"} = 
  const cardStory = thumbnail ? {...story,image:thumbnail,imageUrl:thumbnail} : story;
  const url = extractSourceImage(cardStory || {});
  if(!url) return "";
- return `<img loading="${loading}" decoding="async" src="${escapeAttr(url)}" alt="${escapeAttr(alt)}" onerror="imageFallback(event)">`;
+ const priority = loading === "eager" ? ` fetchpriority="high"` : "";
+ return `<img loading="${loading}" decoding="async" width="640" height="360"${priority} src="${escapeAttr(url)}" alt="${escapeAttr(alt)}" onerror="imageFallback(event)">`;
 }
 
 function stableStoryIdentity(story = {}){
@@ -3307,14 +3357,14 @@ function storyCard(story){
  const summary = storySummary(story);
  const imageMarkup = storyImageMarkup(story);
  return `<article class="news-card ${imageMarkup ? "" : "no-media"}">
-  <a href="#" data-story-id="${escapeAttr(storyId)}">
+  <a href="${escapeAttr(storyHref(story))}" data-story-id="${escapeAttr(storyId)}">
    ${imageMarkup ? `<div class="thumb">
     ${imageMarkup}
     <div class="badge-row"><span class="badge">${story.category}</span>${story.imageLabel ? `<span class="badge">${escapeHtml(story.imageLabel)}</span>` : reporterBadge}</div>
    </div>` : ""}
   </a>
   <div class="card-body">
-   <a href="#" data-story-id="${escapeAttr(storyId)}"><h3>${escapeHtml(story.title)}</h3></a>
+   <a href="${escapeAttr(storyHref(story))}" data-story-id="${escapeAttr(storyId)}"><h3>${escapeHtml(story.title)}</h3></a>
    ${summary ? `<p class="summary">${escapeHtml(summary)}</p>` : ""}
    <div class="meta"><span>${story.source ? `${escapeHtml(story.source)} • ` : ""}${relativeStoryTime(story.pubDate)} • ${readMinutes(story)} min read</span><button class="voice-btn" type="button" data-speak="${escapeAttr(story.title)}">Listen</button></div>
    <div class="refresh-note">Checked at ${refreshedAt}</div>
@@ -3340,7 +3390,7 @@ function renderHomeDesk(sorted){
  const top = sorted.slice(0,6);
  list.innerHTML = top.map((story,index)=>{
   const time = index === 0 ? "LIVE" : `${Math.max(2,index * 7)}m`;
-  return `<a class="live-item" href="#" data-story-id="${escapeAttr(story.id || story.link || story.title)}">
+  return `<a class="live-item" href="${escapeAttr(storyHref(story))}" data-story-id="${escapeAttr(story.id || story.link || story.title)}">
    <span class="live-time">${time}</span>
    <strong>${story.title}</strong>
    <small>${story.category || "News"}</small>
@@ -3447,7 +3497,7 @@ function renderTodayEdition(){
    <button class="pill-btn admin-login-btn" type="button" data-edition-story-id="${escapeAttr(lead.id || lead.link || lead.title)}">Read full story</button>
   </div>
  </article>`;
- listHost.innerHTML = items.slice(1,7).map(story=>`<a class="reader-row" href="#" data-story-id="${escapeAttr(story.id || story.link || story.title)}">
+ listHost.innerHTML = items.slice(1,7).map(story=>`<a class="reader-row" href="${escapeAttr(storyHref(story))}" data-story-id="${escapeAttr(story.id || story.link || story.title)}">
   ${storyImageMarkup(story,{alt:""})}
   <h3>${story.title}</h3>
   <p class="summary">${escapeHtml(storySummary(story))}</p>
@@ -3746,7 +3796,7 @@ function renderSideNewsPanel(sorted){
  document.getElementById("sideLatestTab")?.classList.add("active");
  list.innerHTML = items.length ? items.slice(0,8).map(s=>{
   const media = storyImageMarkup(s,{alt:""});
-  return `<a class="counter-row ${media ? "" : "no-media"}" href="#" data-story-id="${escapeAttr(s.id || s.link || s.title)}">${media}<span class="counter-row-copy"><strong>${escapeHtml(s.title)}</strong><time>${formatStoryDate(s.pubDate)}</time></span></a>`;
+  return `<a class="counter-row ${media ? "" : "no-media"}" href="${escapeAttr(storyHref(s))}" data-story-id="${escapeAttr(s.id || s.link || s.title)}">${media}<span class="counter-row-copy"><strong>${escapeHtml(s.title)}</strong><time>${formatStoryDate(s.pubDate)}</time></span></a>`;
  }).join("") : `<div class="editorial-empty">Latest news is temporarily unavailable.</div>`;
 }
 
@@ -3763,8 +3813,10 @@ function relativeStoryTime(value){
 
 function editorialSectionMarkup(category, items){
   const labels = currentLanguage === "te"
-   ? {ap:"ఆంధ్రప్రదేశ్",telangana:"తెలంగాణ",politics:"రాజకీయాలు",special:"ప్రత్యేక కథనాలు",cinema:"సినిమా",sports:"క్రీడలు",national:"జాతీయం",international:"అంతర్జాతీయం",business:"బిజినెస్",technology:"టెక్నాలజీ",jobs:"విద్య మరియు ఉద్యోగాలు"}
-   : {ap:"Andhra Pradesh",telangana:"Telangana",politics:"Politics",special:"Special Stories",cinema:"Cinema",sports:"Sports",national:"National",international:"International",business:"Business",technology:"Technology",jobs:"Jobs & Education"};
+   ? {ap:"ఆంధ్రప్రదేశ్",telangana:"తెలంగాణ",politics:"రాజకీయాలు",general:"సాధారణ వార్తలు",devotional:"ఆధ్యాత్మికం",special:"ప్రత్యేక కథనాలు",cinema:"సినిమా",sports:"క్రీడలు",national:"జాతీయం",international:"అంతర్జాతీయం",business:"బిజినెస్",technology:"టెక్నాలజీ",jobs:"విద్య మరియు ఉద్యోగాలు"}
+   : currentLanguage === "hi"
+    ? {general:"सामान्य समाचार",devotional:"आध्यात्मिक"}
+    : {ap:"Andhra Pradesh",telangana:"Telangana",politics:"Politics",general:"General",devotional:"Devotional",special:"Special Stories",cinema:"Cinema",sports:"Sports",national:"National",international:"International",business:"Business",technology:"Technology",jobs:"Jobs & Education"};
  if(!items.length) return `<div class="editorial-section-head"><h2>${labels[category] || category}</h2></div><div class="editorial-empty">No recent stories are available in this section.</div>`;
  const [lead,...supporting] = items;
  const storyId = story => escapeAttr(story.id || story.link || story.title);
@@ -3795,8 +3847,11 @@ function compactStateSectionMarkup(category, items){
 }
 
 function renderEditorialHomepage(){
+ const optionalPair = document.getElementById("generalDevotionalNews");
+ if(optionalPair) optionalPair.hidden = !(homepageFeeds.general?.length || homepageFeeds.devotional?.length);
  document.querySelectorAll("[data-home-feed]").forEach(section=>{
   const category = section.dataset.homeFeed;
+  if(["general","devotional"].includes(category)) section.hidden = !(homepageFeeds[category]?.length);
   section.innerHTML = category === "ap" || category === "telangana"
    ? compactStateSectionMarkup(category, homepageFeeds[category] || [])
    : editorialSectionMarkup(category, homepageFeeds[category] || []);
@@ -3862,7 +3917,7 @@ function render(){
  });
  renderReporterPublished();
  document.getElementById("mostViewed").innerHTML = "";
- document.getElementById("categoryGrid").innerHTML = categories.map(([id,label])=>`<a class="category-tile" href="#latestGrid" data-category-tile="${id}"><strong>${icon(label)} ${categoryLabel(id,label)}</strong></a>`).join("");
+ document.getElementById("categoryGrid").innerHTML = categories.map(([id,label])=>`<a class="category-tile" href="${categoryPath(id)}" data-category-tile="${id}"><strong>${icon(label)} ${categoryLabel(id,label)}</strong></a>`).join("");
  renderEditorialHomepage();
  updateRefreshStatus();
  window.requestAnimationFrame(openDirectStoryIfReady);
@@ -4539,10 +4594,9 @@ document.addEventListener("click", event=>{
  const categoryTile = event.target.closest("[data-category-tile]");
  if(categoryTile){
   event.preventDefault();
-  activeDistrictFilter = null;
-  document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("active", a.dataset.cat === categoryTile.dataset.categoryTile));
-  loadNews(categoryTile.dataset.categoryTile);
-  document.getElementById("latestGrid").scrollIntoView({behavior:"smooth", block:"start"});
+  const category = categoryTile.dataset.categoryTile;
+  if(["telangana","ap"].includes(category)) navigateToRegionalNews(category,{historyMode:"push"});
+  else navigateToCategory(category,{historyMode:"push"});
   return;
  }
  const topicButton = event.target.closest("[data-edition-topic]");
@@ -4633,6 +4687,10 @@ function runVoiceSearch(){
 function articleShareUrl(story){
  const identity = story.slug || story.id || story.sourceArticleId || story.link || story.title || "news";
  return new URL(`/news/${encodeURIComponent(identity)}`, location.origin);
+}
+
+function storyHref(story){
+ return articleShareUrl(story).pathname;
 }
 
 function shareStoryTo(platform, story){
@@ -4757,7 +4815,7 @@ function legacyOpenStoryDetailV2(id){
   <div class="dash-row"><span>Trust score</span><b>${story.trust || 91}%</b></div>
   <div class="dash-row"><span>Reader mode</span><b>Voice, share, save</b></div>
  `;
- document.getElementById("storyRelated").innerHTML = related.map(item=>`<a class="reader-row" href="#" data-story-id="${escapeAttr(item.id || item.link || item.title)}">${storyImageMarkup(item,{alt:""})}<h3>${escapeHtml(item.title)}</h3><small>${readMinutes(item)} min</small></a>`).join("");
+ document.getElementById("storyRelated").innerHTML = related.map(item=>`<a class="reader-row" href="${escapeAttr(storyHref(item))}" data-story-id="${escapeAttr(item.id || item.link || item.title)}">${storyImageMarkup(item,{alt:""})}<h3>${escapeHtml(item.title)}</h3><small>${readMinutes(item)} min</small></a>`).join("");
  document.getElementById("storyModalListen").onclick = ()=>speakTelugu(`${story.title}. ${makeSummary(story.title)}`);
  document.getElementById("storyFontToggle").onclick = ()=>document.getElementById("storyModalCopy").classList.toggle("reader-large");
  document.getElementById("storyShare").onclick = async ()=>{
@@ -4846,7 +4904,7 @@ function renderStoryDetail(story){
  if("speechSynthesis" in window) speechSynthesis.cancel();
  speechState = {speaking:false, paused:false, targetId:null, utterance:null};
  document.getElementById("storyModalListen").textContent = t("playArticle");
- document.getElementById("storyRelated").innerHTML = related.map(item=>`<a class="reader-row" href="#" data-story-id="${escapeAttr(item.id || item.link || item.title)}">${storyImageMarkup(item,{alt:""})}<h3>${escapeHtml(item.title)}</h3><small>${readMinutes(item)} min</small></a>`).join("");
+ document.getElementById("storyRelated").innerHTML = related.map(item=>`<a class="reader-row" href="${escapeAttr(storyHref(item))}" data-story-id="${escapeAttr(item.id || item.link || item.title)}">${storyImageMarkup(item,{alt:""})}<h3>${escapeHtml(item.title)}</h3><small>${readMinutes(item)} min</small></a>`).join("");
  document.getElementById("storyModalListen").onclick = ()=>speakTelugu(`${story.title}. ${cleanText(document.getElementById("storyModalCopy").innerText).slice(0,900)}`);
  document.querySelectorAll("[data-social-share]").forEach(button=>{
   button.onclick = ()=>shareStoryTo(button.dataset.socialShare, story);
@@ -5055,6 +5113,10 @@ document.getElementById("adminLoginBtn").addEventListener("click",()=>{
   document.getElementById("loginTitle").textContent = "Login";
  }
  document.getElementById("loginBackdrop").classList.add("open");
+});
+document.getElementById("footerNewsroomLogin")?.addEventListener("click", event=>{
+ event.preventDefault();
+ document.getElementById("adminLoginBtn")?.click();
 });
 document.getElementById("closeLogin").addEventListener("click",()=>document.getElementById("loginBackdrop").classList.remove("open"));
 document.getElementById("loginBackdrop").addEventListener("click",event=>{
@@ -5653,9 +5715,15 @@ function cmsAnalyticsScreen(role){
 
 function cmsFeedScreen(role){
  if(role !== "admin") return `<div class="cms-screen"><div class="cms-screen-head"><div><strong>Import Live Feeds</strong><small>Only administrators can run or inspect feed ingestion.</small></div><span class="chip">Restricted</span></div></div>`;
- const feedCategories = ["latest","telangana","ap","politics","national","international","cinema","sports","technology","business"];
+ const feedCategories = ["latest","telangana","ap","politics","general","devotional","national","international","cinema","sports","technology","business"];
  return `<div class="cms-screen">
   <div class="cms-screen-head"><div><strong>Import Live Feeds</strong><small>Run approved RSS/API ingestion and monitor freshness, rejected records and media coverage.</small></div><span class="chip">Admin</span></div>
+  <div class="cms-feature-card" id="cmsFeedControl">
+   <div class="cms-screen-head"><div><strong>Live Feed Management</strong><small>Pause or resume automated RSS/API ingestion without affecting newsroom publishing.</small></div><span class="status-pill pending" id="cmsFeedState">Checking</span></div>
+   <div class="dashboard-metrics" id="cmsFeedMetrics"><div class="metric-card"><span>Status</span><b>Loading</b></div></div>
+   <div class="cms-form-actions"><button class="pill-btn cms-secondary-btn" id="cmsPauseFeeds" type="button" disabled>Stop Live Feeds</button><button class="pill-btn admin-login-btn" id="cmsResumeFeeds" type="button" disabled>Resume Live Feeds</button></div>
+   <div class="workflow-note" id="cmsFeedControlNote">Loading persistent feed status...</div>
+  </div>
   <div class="cms-feature-card">
    <strong>Authorized feed import</strong>
    <small>Select up to four desks. Imported items remain source-attributed briefs unless an authorized full-text source supplies complete content.</small>
@@ -6146,6 +6214,41 @@ function bindCmsScreen(role){
    output.textContent = `Health data unavailable: ${error.message || error}`;
   }
  });
+ const loadFeedControl = async()=>{
+  if(role !== "admin" || !document.getElementById("cmsFeedControl")) return;
+  const note = document.getElementById("cmsFeedControlNote");
+  try{
+   const response = await fetch("/.netlify/functions/feed-control", {cache:"no-store",headers:cmsHeaders()});
+   const payload = await response.json();
+   if(!response.ok) throw new Error(payload.message || `Feed control ${response.status}`);
+   const feed = payload.feed || {};
+   const state = document.getElementById("cmsFeedState");
+   state.textContent = feed.enabled ? "Active" : "Paused";
+   state.className = `status-pill ${feed.enabled ? "published" : "rejected"}`;
+   document.getElementById("cmsPauseFeeds").disabled = !feed.enabled;
+   document.getElementById("cmsResumeFeeds").disabled = Boolean(feed.enabled);
+   document.getElementById("cmsImportFeeds").disabled = !feed.enabled;
+   const format = value=>value ? formatStoryDate(value) : "Not available";
+   document.getElementById("cmsFeedMetrics").innerHTML = `<div class="metric-card"><span>Feed status</span><b>${feed.enabled ? "Active" : "Paused"}</b></div><div class="metric-card"><span>Last successful refresh</span><b>${format(feed.lastSuccessfulRefresh)}</b></div><div class="metric-card"><span>Next scheduled refresh</span><b>${format(feed.nextScheduledRefresh)}</b></div><div class="metric-card"><span>Execution status</span><b>${escapeHtml(feed.execution?.status || "Not run")}</b></div>`;
+   note.textContent = `Last updated ${format(feed.updatedAt)}${feed.updatedBy ? ` by ${feed.updatedBy}` : ""}.`;
+  }catch(error){ note.textContent = `Feed control unavailable: ${error.message || error}`; }
+ };
+ const changeFeedControl = async enabled=>{
+  if(role !== "admin") return;
+  const action = enabled ? "resume" : "stop";
+  if(!window.confirm(`Confirm ${action} automated live feeds? Existing published news and newsroom publishing will remain available.`)) return;
+  const note = document.getElementById("cmsFeedControlNote");
+  note.textContent = enabled ? "Resuming live feeds..." : "Pausing live feeds at the next safe processing boundary...";
+  try{
+   const response = await fetch("/.netlify/functions/feed-control", {method:"POST",cache:"no-store",headers:{...cmsHeaders(),"Content-Type":"application/json"},body:JSON.stringify({enabled})});
+   const payload = await response.json();
+   if(!response.ok) throw new Error(payload.message || `Feed control ${response.status}`);
+   await loadFeedControl();
+  }catch(error){ note.textContent = `Feed status change failed: ${error.message || error}`; }
+ };
+ document.getElementById("cmsPauseFeeds")?.addEventListener("click",()=>changeFeedControl(false));
+ document.getElementById("cmsResumeFeeds")?.addEventListener("click",()=>changeFeedControl(true));
+ loadFeedControl();
  document.getElementById("cmsImportFeeds")?.addEventListener("click", async()=>{
   const note = document.getElementById("cmsFeedNote");
   const output = document.getElementById("cmsHealthOutput");

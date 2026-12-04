@@ -35,7 +35,8 @@ test("editorial role transitions enforce reporter review and admin publication",
 
 test("service worker never stores authenticated CMS responses", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
-  const cmsBranch = source.slice(source.indexOf('request.url.includes("/.netlify/functions/cms")'), source.indexOf('request.url.includes("/.netlify/functions/news")'));
+  const cmsBranch = source.slice(source.indexOf('const privateFunction = ["/cms"'), source.indexOf('request.url.includes("/.netlify/functions/news")'));
+  assert.match(cmsBranch, /"\/cms"/);
   assert.match(cmsBranch, /fetch\(request, \{ cache: "no-store" \}\)/);
   assert.doesNotMatch(cmsBranch, /cache\.put/);
 });

@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v98";
+const CACHE_VERSION = "v99";
 const CACHE_NAME = `newsneta-pwa-${CACHE_VERSION}`;
 const API_CACHE_NAME = `newsneta-api-${CACHE_VERSION}`;
 const MEDIA_CACHE_NAME = `newsneta-media-${CACHE_VERSION}`;
@@ -174,7 +174,10 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (request.url.includes("/.netlify/functions/cms")) {
+  const privateFunction = ["/cms", "/feed-control", "/refresh-news", "/news-health", "/edition-distribute", "/generate-edition"]
+    .some(path => url.pathname.includes(`/.netlify/functions${path}`))
+    || (url.pathname.includes("/.netlify/functions/editions") && request.headers.has("authorization"));
+  if (privateFunction) {
     event.respondWith(fetch(request, { cache: "no-store" }));
     return;
   }

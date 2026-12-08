@@ -2173,6 +2173,7 @@ function serverArticlePayload(article){
   mediaCaption:article.mediaCaption || article.headline || "", mediaSource:article.mediaSource || "",
   copyrightOwner:article.copyrightOwner || "", mediaLicense:article.mediaLicense || "",
   imageType:article.imageType || "reporter_photo", thumbnailUrl:article.thumbnail || null,
+  posterUrl:article.posterUrl || article.thumbnail || null, posterMediaId:article.posterMediaId || null, durationSeconds:Number(article.videoDuration || 0),
   socialImageUrl:article.socialImageUrl || article.thumbnail || article.image || null,
   thumbnailSource:article.thumbnailSource || article.mediaSource || "",
   thumbnailLicense:article.thumbnailLicense || article.mediaLicense || "",
@@ -3382,7 +3383,7 @@ function renderReel(story){
  const storyId = story.id || story.link || story.title;
  const video = story.video || normalizeArticleVideo(story);
  if(!video) return "";
- return `<article class="reel" data-story-id="${escapeAttr(storyId)}"><div class="reel-progress"><span></span></div>${videoPlayerMarkup(video,story,"reel-video")}<div class="reel-content"><span class="tag">${icon(story.category)} ${escapeHtml(story.category)}</span><h3>${escapeHtml(story.title)}</h3><p>${escapeHtml(storySummary(story))}</p><div class="reel-caption"><span>Video briefing</span><span>${readMinutes(story)} min read</span></div><div class="reel-actions"><button class="round reel-play" data-reel-id="${escapeAttr(storyId)}" type="button" aria-label="Play video">▶</button><button class="round" data-story-id="${escapeAttr(storyId)}" type="button" aria-label="Open full story">↗</button></div></div></article>`;
+ return `<article class="reel" data-story-id="${escapeAttr(storyId)}"><div class="reel-progress"><span></span></div>${videoPlayerMarkup(video,story,"reel-video")}<div class="reel-content"><span class="tag">${icon(story.category)} ${escapeHtml(story.category)}</span><h3>${escapeHtml(story.title)}</h3><p>${escapeHtml(storySummary(story))}</p><div class="reel-caption"><span>Video briefing</span><span>${video.durationSeconds ? `${Math.round(video.durationSeconds)} sec` : `${readMinutes(story)} min read`}</span></div><div class="reel-actions"><button class="round reel-play" data-reel-id="${escapeAttr(storyId)}" type="button" aria-label="Play video">▶</button><button class="round" data-share-video="${escapeAttr(storyId)}" type="button" aria-label="Share video">⇧</button><button class="round" data-story-id="${escapeAttr(storyId)}" type="button" aria-label="Open full story">↗</button></div></div></article>`;
 }
 function renderHomeDesk(sorted){
  const list = document.getElementById("homeLiveList");
@@ -4589,6 +4590,14 @@ document.addEventListener("click", event=>{
   playShortNews(reelPlay.dataset.reelId, reelPlay);
   return;
  }
+ const reelShare = event.target.closest("[data-share-video]");
+ if(reelShare){
+  event.preventDefault();
+  event.stopPropagation();
+  const story = findStoryById(reelShare.dataset.shareVideo);
+  if(story) shareStoryTo("native", story);
+  return;
+ }
  const speak = event.target.closest("[data-speak]");
  if(speak){ event.preventDefault(); speakTelugu(speak.dataset.speak); }
  const categoryTile = event.target.closest("[data-category-tile]");
@@ -5610,24 +5619,40 @@ function cmsWorkflowLane(role){
 }
 
 function cmsVideoScreen(role){
+ const article = primaryCmsArticle();
+ const state = article.state || "Telangana";
+ const districtOptions = (state === "Andhra Pradesh" ? districts.ap : districts.telangana).map(d=>`<option ${d === article.district ? "selected" : ""}>${d}</option>`).join("");
+ const categoryOptions = categories.map(([id,label])=>`<option value="${escapeAttr(id)}" ${id === categoryIdForValue(article.category) ? "selected" : ""}>${label}</option>`).join("");
+ if(role !== "reporter" && role !== "admin") return cmsManageScreen(role,"pending");
  return `<div class="cms-screen">
-  <div class="cms-screen-head"><div><strong>Video Upload</strong><small>Shorts, live clips, thumbnails and publishing controls.</small></div><span class="chip">Video</span></div>
-  <form class="cms-form two-column" id="storyUploadForm">
-   <strong>Upload Video News</strong>
-   <div class="cms-ai-box">
-    <div class="cms-ai-title">AI Video Assistant <span>CLAUDE AI</span></div>
-    <div class="cms-ai-actions"><button type="button">Generate Caption</button><button type="button">Create Script</button><button type="button">Fact Check</button></div>
-   </div>
-   <label>Video Title<input value="Breaking short news update"></label>
+  <div class="cms-screen-head"><div><strong>Upload Short Video</strong><small>Publish a verified vertical news clip without creating a full article.</small></div><span class="chip">Short Video</span></div>
+  <form class="cms-form two-column" id="storyUploadForm" data-short-video="true" novalidate>
+   <label>Headline *<textarea id="cmsHeadline" required maxlength="500" placeholder="తెలుగులో వీడియో శీర్షిక రాయండి..."></textarea></label>
+   <label>Description<textarea id="cmsBody" maxlength="4000" placeholder="Optional verified description or context for this video"></textarea></label>
    <div class="cms-form-grid">
-    <label>Category<select>${categories.map(([,label])=>`<option>${label}</option>`).join("")}</select></label>
-    <label>Format<select><option>Shorts / Reels</option><option>Live Clip</option><option>Explainer</option></select></label>
+    <label>Category *<select id="cmsCategory" required>${categoryOptions}</select></label>
+    <label>State *<select id="cmsState" required><option ${state === "Telangana" ? "selected" : ""}>Telangana</option><option ${state === "Andhra Pradesh" ? "selected" : ""}>Andhra Pradesh</option><option ${state === "National" ? "selected" : ""}>National</option><option ${state === "International" ? "selected" : ""}>International</option></select></label>
    </div>
-   <label>Video URL / Upload Path<input placeholder="https://... or storage path"></label>
-   <label>Thumbnail URL<input placeholder="https://..."></label>
-   <label>Description<textarea>Short video summary, source notes, and publish instructions.</textarea></label>
-   <div class="cms-form-actions"><button class="pill-btn cms-secondary-btn" type="button" data-cms-screen-jump="review">View Video Queue</button><button class="pill-btn admin-login-btn" type="submit">${role === "reviewer" ? "Approve Video" : role === "admin" ? "Publish Video" : "Submit Video"}</button></div>
-   <div class="workflow-note" id="cmsWorkflowNote">Video workspace ready.</div>
+   <label>District *<select id="cmsDistrict" required><option value="">Select district</option>${districtOptions}</select></label>
+   <div class="upload-drop cms-combined-upload">
+    <strong>Video file *</strong>
+    <small>Choose MP4, MOV or WebM from this device. Recommended 15-90 seconds; maximum 180 seconds and 100 MB.</small>
+    <input id="cmsMediaUpload" type="file" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" capture="environment" required>
+    <input id="cmsVideoDuration" type="hidden" value="">
+    <div class="cms-upload-progress" id="cmsUploadProgress" aria-live="polite"></div>
+    <div class="upload-preview" id="cmsMediaPreview"></div>
+    <button class="pill-btn cms-secondary-btn" id="cmsRetryUploads" type="button" hidden>Retry upload</button>
+   </div>
+   <label class="cms-toggle"><input id="cmsRightsConfirmed" type="checkbox" required> I confirm this video belongs to this story and NewsNeta has the right to publish it.</label>
+   <label>Rights basis *<select id="cmsMediaRightsBasis" required><option value="">Select rights basis</option><option value="original">Original reporter video</option><option value="licensed">Licensed editorial video</option><option value="permission">Supplied with publication permission</option></select></label>
+   <label>Source / verification notes<textarea id="cmsSourceNotes" placeholder="Optional source, location or verification notes"></textarea></label>
+   ${role === "admin" ? `<label>Schedule (optional)<input id="cmsScheduledAt" type="datetime-local"></label>` : ""}
+   <input id="cmsImage" type="hidden" value=""><input id="cmsThumbnail" type="hidden" value=""><input id="cmsSocialImageUrl" type="hidden" value=""><input id="cmsVideoUrl" type="hidden" value="">
+   <input id="cmsMediaCaption" type="hidden" value=""><input id="cmsAltText" type="hidden" value=""><input id="cmsMediaSource" type="hidden" value=""><input id="cmsCopyrightOwner" type="hidden" value=""><input id="cmsMediaLicense" type="hidden" value=""><input id="cmsImageType" type="hidden" value="event_photo"><input id="cmsRelevanceEvidence" type="hidden" value="">
+   <section class="cms-article-preview" id="cmsArticlePreview" hidden aria-live="polite"></section>
+   <div class="cms-save-state" id="cmsSaveState" aria-live="polite">Video draft has not been saved.</div>
+   <div class="cms-form-actions"><button class="pill-btn cms-secondary-btn" type="button" data-save-draft="true">Save Draft</button><button class="pill-btn cms-secondary-btn" type="button" data-preview-article="true">Preview</button><button class="pill-btn admin-login-btn" type="submit">${role === "admin" ? "Publish Video" : "Submit for Review"}</button></div>
+   <div class="workflow-note" id="cmsWorkflowNote">Choose a video, confirm rights, then save or submit it.</div>
  </form>
  </div>`;
 }
@@ -5900,6 +5925,46 @@ function cmsScreenMarkup(role, screen="home"){
 }
 
 function updateArticleFromReporterForm(article){
+ if(document.getElementById("storyUploadForm")?.dataset.shortVideo === "true"){
+  const headline = document.getElementById("cmsHeadline")?.value.trim() || "";
+  const description = document.getElementById("cmsBody")?.value.trim() || "";
+  article.headline = headline;
+  article.body = description || `Video report: ${headline}`;
+  article.summary = description || headline;
+  article.category = document.getElementById("cmsCategory")?.value || "latest";
+  article.state = document.getElementById("cmsState")?.value || "National";
+  article.district = document.getElementById("cmsDistrict")?.value || "";
+  article.slug = slugify(article.slug || headline);
+  article.sourceNotes = document.getElementById("cmsSourceNotes")?.value.trim() || "Short video submitted through NewsNeta Studio.";
+  article.scheduledAt = document.getElementById("cmsScheduledAt")?.value ? new Date(document.getElementById("cmsScheduledAt").value).toISOString() : null;
+  article.mediaCaption = headline;
+  article.altText = headline;
+  article.mediaSource = currentCmsUser?.name || currentCmsUser?.email || "NewsNeta newsroom";
+  article.copyrightOwner = article.mediaSource;
+  const rightsLabels = {original:"Original reporter video",licensed:"Licensed editorial video",permission:"Video supplied with publication permission"};
+  article.mediaLicense = rightsLabels[document.getElementById("cmsMediaRightsBasis")?.value] || "";
+  article.relevanceEvidence = headline ? `Video uploaded specifically for: ${headline}` : "";
+  article.rightsConfirmed = Boolean(document.getElementById("cmsRightsConfirmed")?.checked);
+  article.imageType = "event_photo";
+  article.videoDuration = Number(document.getElementById("cmsVideoDuration")?.value || 0);
+  const video = cmsUploadSession.video?.metadata;
+  const poster = (cmsUploadSession.images || [])[0]?.metadata || cmsUploadSession.thumbnail?.metadata;
+  article.featuredMediaId = video?.id || article.featuredMediaId;
+  article.videoUrl = video?.public_url || article.videoUrl || "";
+  article.thumbnail = poster?.public_url || article.thumbnail || "";
+  article.image = article.thumbnail;
+  article.socialImageUrl = article.thumbnail;
+  article.posterUrl = article.thumbnail;
+  article.posterMediaId = poster?.id || article.posterMediaId;
+  article.thumbnailRightsConfirmed = article.rightsConfirmed;
+  article.thumbnailSource = article.mediaSource;
+  article.thumbnailLicense = article.mediaLicense;
+  article.thumbnailRelevanceEvidence = article.relevanceEvidence;
+  article.reporter = currentCmsUser?.name || article.reporter;
+  article.updatedAt = new Date().toISOString();
+  article.media = [video,poster].filter(Boolean);
+  return article;
+ }
  article.headline = document.getElementById("cmsHeadline")?.value.trim() || article.headline;
  article.englishHeadline = document.getElementById("cmsEnglishHeadline")?.value.trim() || article.englishHeadline;
  article.shortHeadline = document.getElementById("cmsShortHeadline")?.value.trim() || article.shortHeadline;
@@ -5987,9 +6052,27 @@ function uploadConfig(kind){
  const configs = {
   image:{max:5 * 1024 * 1024, types:["image/jpeg","image/png","image/webp"], urlField:"cmsImage", preview:"cmsMediaPreview", bucket:"news-images"},
   thumbnail:{max:5 * 1024 * 1024, types:["image/jpeg","image/png","image/webp"], urlField:"cmsThumbnail", preview:"cmsThumbnailPreview", bucket:"news-thumbnails"},
-  video:{max:150 * 1024 * 1024, types:["video/mp4","video/quicktime","video/webm"], urlField:"cmsVideoUrl", preview:"cmsMediaPreview", bucket:"news-videos"}
+  video:{max:100 * 1024 * 1024, types:["video/mp4","video/quicktime","video/webm"], urlField:"cmsVideoUrl", preview:"cmsMediaPreview", bucket:"news-videos"}
  };
  return configs[kind];
+}
+
+function inspectShortVideoFile(file){
+ return new Promise((resolve,reject)=>{
+  const video = document.createElement("video");
+  const source = URL.createObjectURL(file);
+  video.preload = "metadata";
+  video.muted = true;
+  video.playsInline = true;
+  const finish = value=>{ URL.revokeObjectURL(source); resolve(value); };
+  video.onerror = ()=>{ URL.revokeObjectURL(source); reject(new Error("This video cannot be read on this device.")); };
+  video.onloadedmetadata = ()=>{
+   const duration = Number(video.duration || 0);
+   if(duration > 180){ URL.revokeObjectURL(source); reject(new Error("Short videos must be 180 seconds or less.")); return; }
+   finish({duration:Number.isFinite(duration) ? duration : 0,width:video.videoWidth,height:video.videoHeight});
+  };
+  video.src = source;
+ });
 }
 
 function readFileAsDataUrl(file){
@@ -6043,6 +6126,7 @@ async function uploadCmsFileToServer(kind, file, position, config, note){
  form.append("imageType", document.getElementById("cmsImageType")?.value || "reporter_photo");
  form.append("relevanceEvidence", document.getElementById("cmsRelevanceEvidence")?.value || `Uploaded specifically for: ${headline}`);
  form.append("rightsConfirmed", document.getElementById("cmsRightsConfirmed")?.checked ? "true" : "false");
+ form.append("durationSeconds", document.getElementById("cmsVideoDuration")?.value || "");
  const payload = await cmsApi("upload", {form});
  const media = payload.media;
  const metadata = {
@@ -6157,6 +6241,22 @@ function bindCmsUploadInputs(){
  const combined = document.getElementById("cmsMediaUpload");
  combined?.addEventListener("change",async event=>{
   const selectedFiles = Array.from(event.target.files || []);
+  const shortVideoForm = event.target.closest("form")?.dataset.shortVideo === "true";
+  if(shortVideoForm){
+   const selectedVideo = selectedFiles.find(file=>file.type.startsWith("video/"));
+   if(!selectedVideo) return;
+   try{
+    const details = await inspectShortVideoFile(selectedVideo);
+    document.getElementById("cmsVideoDuration").value = String(Math.round(details.duration || 0));
+    const note = document.getElementById("cmsWorkflowNote");
+    if(note && details.duration && (details.duration < 15 || details.duration > 90)) note.textContent = `Video is ${Math.round(details.duration)} seconds. NewsNeta recommends 15-90 seconds.`;
+   }catch(error){
+    event.target.value = "";
+    const note = document.getElementById("cmsWorkflowNote");
+    if(note) note.textContent = error.message || String(error);
+    return;
+   }
+  }
   const files = [...selectedFiles];
   const progress = document.getElementById("cmsUploadProgress");
   const preview = document.getElementById("cmsMediaPreview");
@@ -6516,9 +6616,17 @@ function bindCmsScreen(role){
 
 function switchCmsScreen(screen){
  if(!currentCmsUser) return;
+ if(screen === "video"){
+  cmsUploadSession.images = [];
+  cmsUploadSession.image = null;
+  cmsUploadSession.thumbnail = null;
+  cmsUploadSession.video = null;
+  cmsUploadFailures = [];
+ }
  document.querySelectorAll("[data-cms-screen]").forEach(button=>button.classList.toggle("active", button.dataset.cmsScreen === screen));
  const shell = document.querySelector(".cms-shell");
  shell?.classList.toggle("editor-active",screen === "create");
+ if(screen === "video") shell?.classList.add("editor-active");
  const host = document.getElementById("cmsScreenHost");
  if(host){
   host.innerHTML = cmsScreenMarkup(currentCmsUser.role, screen);
@@ -6540,9 +6648,9 @@ function cmsMetricsForRole(role){
 }
 
 function cmsNavigationForRole(role){
- if(role === "admin") return [["home","Overview"],["create","Create News"],["published","Published Articles"],["pending","Pending Review"],["drafts","Drafts"],["scheduled","Scheduled News"],["media","Media Library"],["epaper","Daily ePaper"],["users","Manage Users"],["feeds","Live Feeds"],["settings","Analytics & Settings"]];
+ if(role === "admin") return [["home","Overview"],["create","Create News"],["video","Short Videos"],["published","Published Articles"],["pending","Pending Review"],["drafts","Drafts"],["scheduled","Scheduled News"],["media","Media Library"],["epaper","Daily ePaper"],["users","Manage Users"],["feeds","Live Feeds"],["settings","Analytics & Settings"]];
  if(role === "reviewer") return [["home","Review Overview"],["pending","Pending Review"],["reviewed","Reviewed History"]];
- return [["home","Overview"],["create","Create News"],["my-articles","My Articles"],["drafts","Drafts"],["submitted","Submitted for Review"],["feedback","Review Feedback"],["published","Published Articles"],["assignments","My Assignments"]];
+ return [["home","Overview"],["create","Create News"],["video","Short Videos"],["my-articles","My Articles"],["drafts","Drafts"],["submitted","Submitted for Review"],["feedback","Review Feedback"],["published","Published Articles"],["assignments","My Assignments"]];
 }
 
 function cmsMobileNavigation(role){

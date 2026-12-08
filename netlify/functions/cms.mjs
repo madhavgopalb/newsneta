@@ -8,8 +8,9 @@ const bearer = request => String(request.headers.get("authorization") || "").rep
 const clean = (value, max = 20000) => String(value || "").replace(/\0/g, "").trim().slice(0, max);
 const slugify = value => clean(value, 220).toLowerCase().replace(/[^a-z0-9\u0c00-\u0c7f]+/gu, "-").replace(/^-|-$/g, "").slice(0, 200);
 const session = request => auth.verifySession(bearer(request), process.env.CMS_SESSION_SECRET);
-const allowedMime = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4", "video/webm"]);
-const maxUpload = mime => mime.startsWith("video/") ? 150 * 1024 * 1024 : 8 * 1024 * 1024;
+const allowedMime = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4", "video/quicktime", "video/webm"]);
+const videoUploadLimit = Math.min(250, Math.max(10, Number(process.env.NEWSNETA_VIDEO_MAX_MB) || 100)) * 1024 * 1024;
+const maxUpload = mime => mime.startsWith("video/") ? videoUploadLimit : 8 * 1024 * 1024;
 const allowedImageMime = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
 const summaryFromBody = value => {
   const text = clean(value, 100000).replace(/\s+/g, " ");
@@ -27,6 +28,15 @@ const publishHash = data => crypto.createHash("sha256").update(JSON.stringify({
   scheduledAt: clean(data.scheduledAt, 80),
   breaking: Boolean(data.breaking)
 })).digest("hex");
+
+async function validVideoSignature(file) {
+  const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  if (file.type === "video/webm") return bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+  if (file.type === "video/mp4" || file.type === "video/quicktime") {
+    return bytes.length >= 12 && String.fromCharCode(...bytes.slice(4, 8)) === "ftyp";
+  }
+  return false;
+}
 
 async function listArticles(pool, user) {
   const reporterClause = user.role === "reporter" ? " AND author_id=$1" : "";
@@ -150,6 +160,7 @@ async function saveArticle(pool, user, data) {
   }
 
   let media = null;
+  let posterMedia = null;
   if (data.featuredMediaId) {
     const found = await pool.query({ text: "SELECT * FROM media_assets WHERE id=$1 AND uploaded_by=$2 LIMIT 1", values: [data.featuredMediaId, user.id] });
     media = found.rows[0] || null;
@@ -168,13 +179,30 @@ async function saveArticle(pool, user, data) {
     });
     media = updatedMedia.rows[0] || media;
   }
+  if (data.posterMediaId) {
+    const poster = await pool.query({ text: "SELECT * FROM media_assets WHERE id=$1 AND uploaded_by=$2 AND mime_type LIKE 'image/%' LIMIT 1", values: [data.posterMediaId, user.id] });
+    posterMedia = poster.rows[0] || null;
+    if (!posterMedia) throw Object.assign(new Error("Video poster was not found or is not owned by this user"), { status: 403 });
+    const evidence = clean(data.relevanceEvidence, 4000);
+    const updatedPoster = await pool.query({
+      text: `UPDATE media_assets SET image_type='event_photo', relevance_evidence=$1::jsonb, rights_confirmed=$2,
+        caption=COALESCE(NULLIF($3,''),caption), alt_text=COALESCE(NULLIF($4,''),alt_text),
+        source=COALESCE(NULLIF($5,''),source), copyright_owner=COALESCE(NULLIF($6,''),copyright_owner),
+        license=COALESCE(NULLIF($7,''),license), updated_at=now()
+        WHERE id=$8 AND uploaded_by=$9 RETURNING *`,
+      values: [JSON.stringify({ statement: evidence, humanConfirmed: Boolean(evidence) }), Boolean(data.rightsConfirmed),
+        clean(data.mediaCaption, 2000) || clean(data.headline, 500), clean(data.altText, 1000) || clean(data.headline, 500),
+        clean(data.mediaSource, 1000), clean(data.copyrightOwner, 1000), clean(data.mediaLicense, 1000), posterMedia.id, user.id]
+    });
+    posterMedia = updatedPoster.rows[0] || posterMedia;
+  }
   const featured = media ? {
-    id: media.id, url: media.public_url, thumbnailUrl: media.mime_type.startsWith("video/") ? (clean(data.posterUrl, 2000) || null) : media.public_url, mimeType: media.mime_type,
+    id: media.id, url: media.public_url, thumbnailUrl: media.mime_type.startsWith("video/") ? (posterMedia?.public_url || clean(data.posterUrl, 2000) || null) : media.public_url, posterMediaId: posterMedia?.id || null, mimeType: media.mime_type,
     storageKey: media.storage_key,
     caption: media.caption, altText: media.alt_text, source: media.source, copyrightOwner: media.copyright_owner,
     license: media.license, imageType: media.image_type || "reporter_photo", relevanceScore: media.status === "approved" ? 100 : 80,
     approvalStatus: media.status || "pending", requiresReview: media.status !== "approved", rightsConfirmed: Boolean(media.rights_confirmed),
-    relevanceEvidence: media.relevance_evidence || {}, originalUrl: media.original_url || media.public_url
+    relevanceEvidence: media.relevance_evidence || {}, durationSeconds: Number(media.relevance_evidence?.durationSeconds || data.durationSeconds || 0), originalUrl: media.original_url || media.public_url
   } : null;
   const values = [headline, clean(data.englishTitle, 500) || null, clean(data.summary, 4000) || summaryFromBody(body), body,
     category, clean(data.state, 80) || null, clean(data.district, 120) || null,
@@ -197,6 +225,7 @@ async function saveArticle(pool, user, data) {
     values: [slug, ...values.slice(0, 7), user.id, ...values.slice(7)]
   });
   if (media) await pool.query({ text: "UPDATE media_assets SET article_id=$1, updated_at=now() WHERE id=$2", values: [result.rows[0].id, media.id] });
+  if (posterMedia) await pool.query({ text: "UPDATE media_assets SET article_id=$1, updated_at=now() WHERE id=$2", values: [result.rows[0].id, posterMedia.id] });
   return result.rows[0];
 }
 
@@ -246,6 +275,7 @@ async function directAdminPublish(pool, user, data, idempotencyKey) {
     validatePublication(data, saved, media);
     if (media) {
       await client.query({ text: "UPDATE media_assets SET status='approved', approved_by=$1, updated_at=now() WHERE id=$2", values: [user.id, media.id] });
+      if (saved.featured_media?.posterMediaId) await client.query({ text: "UPDATE media_assets SET status='approved', approved_by=$1, updated_at=now() WHERE id=$2 AND article_id=$3", values: [user.id, saved.featured_media.posterMediaId, saved.id] });
       await client.query({
         text: `UPDATE articles SET featured_media=jsonb_set(jsonb_set(jsonb_set(featured_media,'{approvalStatus}','\"approved\"'::jsonb),'{requiresReview}','false'::jsonb),'{rightsConfirmed}','true'::jsonb),
           media=jsonb_build_array(jsonb_set(jsonb_set(jsonb_set(featured_media,'{approvalStatus}','\"approved\"'::jsonb),'{requiresReview}','false'::jsonb),'{rightsConfirmed}','true'::jsonb)) WHERE id=$1`,
@@ -309,6 +339,7 @@ async function transitionArticle(pool, user, data) {
       const asset = media.rows[0];
       if (!asset || !asset.caption || !asset.alt_text || !asset.source || !asset.copyright_owner || !asset.license || !asset.rights_confirmed || !asset.relevance_evidence?.humanConfirmed) throw Object.assign(new Error("Media rights, relevance evidence, caption and alt text are required before approval"), { status: 409 });
       await client.query({ text: "UPDATE media_assets SET status='approved', approved_by=$1, updated_at=now() WHERE id=$2", values: [user.id, article.featured_media.id] });
+      if (article.featured_media?.posterMediaId) await client.query({ text: "UPDATE media_assets SET status='approved', approved_by=$1, updated_at=now() WHERE id=$2 AND article_id=$3", values: [user.id, article.featured_media.posterMediaId, article.id] });
       await client.query({ text: `UPDATE articles SET featured_media=jsonb_set(jsonb_set(jsonb_set(featured_media,'{approvalStatus}','\"approved\"'::jsonb),'{requiresReview}','false'::jsonb),'{rightsConfirmed}','true'::jsonb), media=jsonb_build_array(jsonb_set(jsonb_set(jsonb_set(featured_media,'{approvalStatus}','\"approved\"'::jsonb),'{requiresReview}','false'::jsonb),'{rightsConfirmed}','true'::jsonb)) WHERE id=$1`, values: [article.id] });
     }
     const publishedAt = to === "published" ? "now()" : "published_at";
@@ -336,6 +367,7 @@ async function uploadMedia(request, pool, user) {
   const file = form.get("file");
   if (!(file instanceof File) || !file.size) throw Object.assign(new Error("A media file is required"), { status: 400 });
   if (!allowedMime.has(file.type) || file.size > maxUpload(file.type)) throw Object.assign(new Error("Unsupported media type or file size"), { status: 400 });
+  if (file.type.startsWith("video/") && !(await validVideoSignature(file))) throw Object.assign(new Error("Video file signature does not match MP4, MOV or WebM"), { status: 400 });
   const extension = clean(file.name, 180).split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
   const key = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${extension}`;
   const store = getStore({ name: "newsneta-media", consistency: "strong" });
@@ -348,7 +380,7 @@ async function uploadMedia(request, pool, user) {
       clean(form.get("altText"), 1000) || null, clean(form.get("source"), 1000) || null,
       clean(form.get("copyrightOwner"), 1000) || null, clean(form.get("license"), 1000) || null,
       ["reporter_photo", "event_photo", "illustration"].includes(clean(form.get("imageType"), 40)) ? clean(form.get("imageType"), 40) : "reporter_photo",
-      JSON.stringify({ statement: clean(form.get("relevanceEvidence"), 4000), humanConfirmed: Boolean(clean(form.get("relevanceEvidence"), 4000)) }),
+      JSON.stringify({ statement: clean(form.get("relevanceEvidence"), 4000), humanConfirmed: Boolean(clean(form.get("relevanceEvidence"), 4000)), durationSeconds: Math.max(0, Math.min(180, Number(form.get("durationSeconds")) || 0)), processingStatus: "ready" }),
       String(form.get("rightsConfirmed")) === "true", user.id]
   });
   return inserted.rows[0];
@@ -389,4 +421,4 @@ export default async function handler(request) {
   }
 }
 
-export { directAdminPublish, editPublishedArticle, saveArticleTransaction, summaryFromBody, validatePublication, validateRemoteImage };
+export { directAdminPublish, editPublishedArticle, saveArticleTransaction, summaryFromBody, validVideoSignature, validatePublication, validateRemoteImage };

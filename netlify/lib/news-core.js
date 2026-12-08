@@ -981,7 +981,7 @@ function persistedArticleFromRow(row = {}) {
     imageUrl: resolvedImage,
     thumbnailUrl: row.thumbnail_url || featuredThumbnail || resolvedImage,
     socialImageUrl: row.social_image_url || row.thumbnail_url || resolvedImage,
-    video: featuredIsVideo && featuredUrl ? { type: "uploaded", url: featuredUrl, mimeType: row.featured_media.mimeType || row.featured_media.mime_type, posterUrl: featuredThumbnail || row.image_url || null } : null,
+    video: featuredIsVideo && featuredUrl ? { type: "uploaded", url: featuredUrl, mimeType: row.featured_media.mimeType || row.featured_media.mime_type, posterUrl: featuredThumbnail || row.image_url || null, ...(Number(row.featured_media.durationSeconds || row.featured_media.duration_seconds || 0) > 0 ? { durationSeconds: Number(row.featured_media.durationSeconds || row.featured_media.duration_seconds) } : {}) } : null,
     media: resolvedMedia ? [resolvedMedia] : [],
     mediaDecision: resolvedMedia,
     featuredMedia: resolvedMedia,

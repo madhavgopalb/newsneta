@@ -98,6 +98,8 @@ test("feed import uses the signed CMS session and bounded categories", () => {
   assert.match(binding, /\.netlify\/functions\/refresh-news/);
   assert.match(binding, /cmsHeaders\(\)/);
   assert.match(binding, /slice\(0,4\)/);
+  assert.match(page, /data-cms-screen-jump="feeds">Live Feed Control/);
+  assert.match(page, /\["feeds","↻","Feeds"\]/);
 });
 
 test("media library retains article association and rights metadata", () => {

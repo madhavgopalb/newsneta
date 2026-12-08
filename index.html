@@ -5896,7 +5896,7 @@ function cmsRoleHomeScreen(role){
  const nextLabel = role === "reviewer" ? "Open Pending Review" : "Create News";
  const allScreen = role === "reviewer" ? "pending" : role === "admin" ? "published" : "my-articles";
  const recent = cmsQueueForRole(role).slice(0,5).map(article=>`<div class="queue-item"><span><strong>${escapeHtml(article.headline || "Untitled article")}</strong><br><small>${escapeHtml(article.district || article.state || "Newsroom")} • ${articleStatusLabel(article.status)}</small></span><div class="queue-actions"><button type="button" data-edit-article="${escapeAttr(article.id)}">Open</button></div></div>`).join("");
- return `<div class="cms-screen"><div class="cms-screen-head"><div><strong>${role === "admin" ? "Admin overview" : role === "reviewer" ? "Review desk" : "Reporter workspace"}</strong><small>Current newsroom workload and publication status.</small></div><button class="pill-btn admin-login-btn" type="button" data-cms-screen-jump="${nextScreen}">${nextLabel}</button></div><div class="dashboard-metrics">${cmsMetricsForRole(role).map(([label,value])=>`<div class="metric-card"><span>${label}</span><b>${value}</b></div>`).join("")}</div><div class="cms-screen-head"><div><strong>Recent stories</strong><small>The latest articles available to your role.</small></div><button class="pill-btn cms-secondary-btn" type="button" data-cms-screen-jump="${allScreen}">View all</button></div><div class="queue-list">${recent || `<div class="queue-item"><span>No newsroom articles yet.</span></div>`}</div></div>`;
+ return `<div class="cms-screen"><div class="cms-screen-head"><div><strong>${role === "admin" ? "Admin overview" : role === "reviewer" ? "Review desk" : "Reporter workspace"}</strong><small>Current newsroom workload and publication status.</small></div><div class="cms-form-actions">${role === "admin" ? `<button class="pill-btn cms-secondary-btn" type="button" data-cms-screen-jump="feeds">Live Feed Control</button>` : ""}<button class="pill-btn admin-login-btn" type="button" data-cms-screen-jump="${nextScreen}">${nextLabel}</button></div></div><div class="dashboard-metrics">${cmsMetricsForRole(role).map(([label,value])=>`<div class="metric-card"><span>${label}</span><b>${value}</b></div>`).join("")}</div><div class="cms-screen-head"><div><strong>Recent stories</strong><small>The latest articles available to your role.</small></div><button class="pill-btn cms-secondary-btn" type="button" data-cms-screen-jump="${allScreen}">View all</button></div><div class="queue-list">${recent || `<div class="queue-item"><span>No newsroom articles yet.</span></div>`}</div></div>`;
 }
 
 function cmsUsersScreen(role){
@@ -6654,7 +6654,9 @@ function cmsNavigationForRole(role){
 }
 
 function cmsMobileNavigation(role){
- return role === "reviewer" ? [["home","⌂","Home"],["pending","✓","Review"],["reviewed","▤","History"]] : [["home","⌂","Home"],["create","＋","Create"],[role === "admin" ? "published" : "my-articles","▤","Stories"]];
+ if(role === "reviewer") return [["home","⌂","Home"],["pending","✓","Review"],["reviewed","▤","History"]];
+ if(role === "admin") return [["home","⌂","Home"],["create","＋","Create"],["feeds","↻","Feeds"]];
+ return [["home","⌂","Home"],["create","＋","Create"],["my-articles","▤","Stories"]];
 }
 
 function closeCmsNavigation(){

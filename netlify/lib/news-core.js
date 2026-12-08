@@ -1,4 +1,5 @@
 const Parser = require("rss-parser");
+const { feedsEnabled } = require("./feed-control");
 
 const parser = new Parser({
   headers: {
@@ -29,10 +30,12 @@ function googleNewsUrl(query) {
 const FEEDS = {
   latest: googleNewsUrl("Telugu breaking latest news Telangana Andhra Pradesh India"),
   politics: googleNewsUrl("Telugu politics India"),
+  general: googleNewsUrl("Telugu public services civic community general news Telangana Andhra Pradesh"),
   telangana: googleNewsUrl("Telangana Telugu news"),
   ap: googleNewsUrl("Andhra Pradesh Telugu news"),
   national: googleNewsUrl("India Telugu news"),
   international: googleNewsUrl("World Telugu international news"),
+  devotional: googleNewsUrl("Telugu temple devotional spiritual pilgrimage festival news"),
   cinema: googleNewsUrl("Telugu cinema news"),
   sports: googleNewsUrl("Sports Telugu cricket"),
   cricket: googleNewsUrl("Cricket Telugu India IPL T20 match score"),
@@ -139,10 +142,12 @@ const IMAGE_SETS = {
 const CATEGORY_LABELS = {
   latest: "Latest",
   politics: "Politics",
+  general: "General",
   telangana: "Telangana",
   ap: "Andhra Pradesh",
   national: "National",
   international: "International",
+  devotional: "Devotional",
   cinema: "Cinema",
   sports: "Sports",
   cricket: "Cricket",
@@ -170,10 +175,12 @@ function queryFor(cat, district) {
   const queries = {
     latest: "Telugu breaking latest news Telangana Andhra Pradesh India",
     politics: "Telugu politics India",
+    general: "Telugu public services civic community general news Telangana Andhra Pradesh",
     telangana: "Telangana Telugu news",
     ap: "Andhra Pradesh Telugu news",
     national: "India Telugu news",
     international: "World Telugu news",
+    devotional: "Telugu temple devotional spiritual pilgrimage festival news",
     cinema: "Telugu cinema news",
     sports: "Sports Telugu",
     cricket: "Cricket Telugu India IPL T20 match score",
@@ -488,10 +495,6 @@ function gnewsMediaPolicyApproved() {
     && String(process.env.GNEWS_MEDIA_EDITOR_APPROVED || "").toLowerCase() === "true";
 }
 
-function commonsMediaPolicyApproved() {
-  return String(process.env.COMMONS_MEDIA_EDITOR_APPROVED || "true").toLowerCase() === "true";
-}
-
 function gnewsArticleMedia(article = {}, intent = {}) {
   if (!trustedImageUrl(article.image)) return null;
   const policyApproved = gnewsMediaPolicyApproved();
@@ -706,7 +709,7 @@ function candidateRelevance(page = {}, intent = {}, query = "") {
 }
 
 async function commonsImage(query, intent = {}) {
-  const key = `${query.toLowerCase()}|approved:${commonsMediaPolicyApproved()}`;
+  const key = `${query.toLowerCase()}|editorial-review-required`;
   if (IMAGE_CACHE[key] && Date.now() - IMAGE_CACHE[key].time < IMAGE_TTL) {
     return IMAGE_CACHE[key].decision;
   }
@@ -747,7 +750,6 @@ async function commonsImage(query, intent = {}) {
       return brandedFallbackDecision(intent, "Approved-source candidates were below the automatic relevance threshold");
     }
     const info = best.page.imageinfo?.[0] || {};
-    const policyApproved = commonsMediaPolicyApproved();
     const metadata = commonsMetadata(info);
     const decision = mediaDecision({
       url: info.thumburl || info.url || null,
@@ -755,17 +757,13 @@ async function commonsImage(query, intent = {}) {
       imageType: "archive",
       label: "FILE PHOTO",
       score: best.score,
-      approvalStatus: policyApproved ? "approved" : "pending",
-      rightsConfirmed: policyApproved,
-      humanConfirmed: policyApproved,
+      approvalStatus: "pending",
+      rightsConfirmed: true,
+      humanConfirmed: false,
       approvalScoreThreshold: AUTO_IMAGE_THRESHOLD,
-      evidenceStatement: policyApproved
-        ? "NewsNeta editor approved the licensed Commons resolver; this file photo met the configured subject relevance threshold"
-        : "Reusable archive candidate awaits editorial association approval",
+      evidenceStatement: "Reusable archive candidate awaits editorial association approval",
       intent,
-      reasons: policyApproved
-        ? ["Matched a reusable-media source", "Passed the configured subject relevance threshold", "Displayed as a labelled file photo"]
-        : ["Matched a reusable-media source", "Editorial approval is required before associating this file photo with the article"],
+      reasons: ["Matched a reusable-media source", "Editorial approval is required before associating this file photo with the article"],
       ...metadata
     });
     IMAGE_CACHE[key] = { time: Date.now(), decision };
@@ -872,6 +870,24 @@ function publicMediaItem(item = {}) {
     imageRelevanceScore: null,
     imageStatus: "unavailable"
   };
+}
+
+function listingArticle(item = {}) {
+  const { body, fullArticle, ...listing } = item;
+  return {
+    ...listing,
+    hasFullArticle: Boolean((item.contentStatus === "licensed_full_text" || item.contentStatus === "newsroom_full_text") && (body || fullArticle))
+  };
+}
+
+async function feedRefreshAllowed(getDatabase) {
+  try {
+    const { pool } = getDatabase();
+    return feedsEnabled(pool);
+  } catch (error) {
+    logEvent("FEED_CONTROL_READ_FAILED", { message: error.message });
+    return true;
+  }
 }
 
 function mergeCanonicalArticles(primary = [], secondary = []) {
@@ -1118,7 +1134,22 @@ exports.handler = async function handler(event, getDatabase) {
       district: district || null,
       freshnessWindowDays: FRESH_NEWS_DAYS,
       updatedAt: new Date().toISOString(),
-      items: persisted
+      items: persisted.map(listingArticle)
+    };
+    CACHE[cacheKey] = { time: Date.now(), data };
+    return json(200, { ...data, cache: "database", servedAt: new Date().toISOString() });
+  }
+  const refreshAllowed = await feedRefreshAllowed(getDatabase);
+  if (!refreshAllowed) {
+    const data = {
+      status: "ok",
+      provider: "newsneta-database",
+      category: cat,
+      district: district || null,
+      feedPaused: true,
+      freshnessWindowDays: FRESH_NEWS_DAYS,
+      updatedAt: new Date().toISOString(),
+      items: persisted.map(listingArticle)
     };
     CACHE[cacheKey] = { time: Date.now(), data };
     return json(200, { ...data, cache: "database", servedAt: new Date().toISOString() });
@@ -1144,7 +1175,7 @@ exports.handler = async function handler(event, getDatabase) {
         district: district || null,
         freshnessWindowDays: FRESH_NEWS_DAYS,
         updatedAt: new Date().toISOString(),
-        items: (ingestionMode ? licensedItems.map(publicMediaItem) : mergeCanonicalArticles(licensedItems.map(publicMediaItem), persisted)).slice(0, 24)
+        items: (ingestionMode ? licensedItems.map(publicMediaItem) : mergeCanonicalArticles(licensedItems.map(publicMediaItem), persisted).map(listingArticle)).slice(0, 24)
       };
       CACHE[cacheKey] = { time: Date.now(), data };
       return json(200, {...data, cache: forceRefresh ? "bypass" : "fresh", servedAt: new Date().toISOString()});
@@ -1160,7 +1191,7 @@ exports.handler = async function handler(event, getDatabase) {
         district: district || null,
         freshnessWindowDays: FRESH_NEWS_DAYS,
         updatedAt: new Date().toISOString(),
-        items: ingestionMode ? [] : persisted
+        items: ingestionMode ? [] : persisted.map(listingArticle)
       };
       CACHE[cacheKey] = { time: Date.now(), data };
       return json(200, {...data, cache: forceRefresh ? "bypass" : "fresh", servedAt: new Date().toISOString()});
@@ -1216,7 +1247,7 @@ exports.handler = async function handler(event, getDatabase) {
       district: district || null,
       freshnessWindowDays: FRESH_NEWS_DAYS,
       updatedAt: new Date().toISOString(),
-      items: (ingestionMode ? items.map(publicMediaItem) : mergeCanonicalArticles(items.map(publicMediaItem), persisted)).slice(0, 24)
+      items: (ingestionMode ? items.map(publicMediaItem) : mergeCanonicalArticles(items.map(publicMediaItem), persisted).map(listingArticle)).slice(0, 24)
     };
 
     CACHE[cacheKey] = { time: Date.now(), data };
@@ -1254,4 +1285,4 @@ exports.handler = async function handler(event, getDatabase) {
   }
 };
 
-exports._test = { approvedPersistedImage, articleImage, brandedFallbackDecision, classifyProviderContent, commonsMediaPolicyApproved, editoriallyApprovedMedia, enrichVisiblePersistedArticles, feedAssociatedMedia, freshSorted, gnewsArticleMedia, gnewsMediaPolicyApproved, imageSearchQuery, normalizeCategory, normalizeDescription, normalizeGNewsApiKey, normalizeLicensedBody, persistedArchivePage, persistedArticleFromRow, publicMediaItem, selectImage, stableImageIndex, trustedImageUrl };
+exports._test = { approvedPersistedImage, articleImage, brandedFallbackDecision, classifyProviderContent, editoriallyApprovedMedia, enrichVisiblePersistedArticles, feedAssociatedMedia, feedRefreshAllowed, freshSorted, gnewsArticleMedia, gnewsMediaPolicyApproved, imageSearchQuery, listingArticle, normalizeCategory, normalizeDescription, normalizeGNewsApiKey, normalizeLicensedBody, persistedArchivePage, persistedArticleFromRow, publicMediaItem, selectImage, stableImageIndex, trustedImageUrl };

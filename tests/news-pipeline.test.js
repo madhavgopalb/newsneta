@@ -79,7 +79,7 @@ test("RSS stories without embedded media keep archive candidates pending editori
   }
 });
 
-test("editor-approved Commons policy publishes only a licensed relevant file photo", async () => {
+test("a global Commons policy cannot impersonate article-specific editorial approval", async () => {
   const originalFetch = global.fetch;
   const previousPolicy = process.env.COMMONS_MEDIA_EDITOR_APPROVED;
   process.env.COMMONS_MEDIA_EDITOR_APPROVED = "true";
@@ -105,17 +105,29 @@ test("editor-approved Commons policy publishes only a licensed relevant file pho
   }), { status: 200, headers: { "Content-Type": "application/json" } });
   try {
     const media = await news.articleImage({ title: "Hyderabad traffic road update" }, "telangana", "Hyderabad");
-    assert.equal(media.approvalStatus, "approved");
+    assert.equal(media.approvalStatus, "pending");
     assert.equal(media.rightsConfirmed, true);
-    assert.equal(media.relevanceEvidence.humanConfirmed, true);
+    assert.equal(media.relevanceEvidence.humanConfirmed, false);
     assert.equal(media.label, "FILE PHOTO");
-    assert.equal(media.requiresReview, false);
-    assert.equal(news.editoriallyApprovedMedia(media), true);
+    assert.equal(media.requiresReview, true);
+    assert.equal(news.editoriallyApprovedMedia(media), false);
   } finally {
     global.fetch = originalFetch;
     if (previousPolicy === undefined) delete process.env.COMMONS_MEDIA_EDITOR_APPROVED;
     else process.env.COMMONS_MEDIA_EDITOR_APPROVED = previousPolicy;
   }
+});
+
+test("migration quarantines legacy automated Commons approvals without deleting metadata", () => {
+  const migration = require("node:fs").readFileSync(
+    require("node:path").join(__dirname, "../netlify/database/migrations/20261204103000_quarantine_automated_archive_media/migration.sql"),
+    "utf8"
+  );
+  assert.match(migration, /approvalStatus.*pending/s);
+  assert.match(migration, /requiresReview.*true/s);
+  assert.match(migration, /humanConfirmed.*false/s);
+  assert.match(migration, /NewsNeta editor approved the licensed Commons resolver/);
+  assert.doesNotMatch(migration, /DELETE\s+FROM/i);
 });
 
 test("irrelevant archive matching falls back to no public image", async () => {
@@ -360,7 +372,7 @@ test("service worker clones before cache write and keeps representation paramete
 test("service worker uses network-first media and does not cache failed images", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
   const mediaHandler = source.slice(source.indexOf("async function handleImageRequest"), source.indexOf("self.addEventListener(\"activate\""));
-  assert.match(source, /CACHE_VERSION = "v98"/);
+  assert.match(source, /CACHE_VERSION = "v99"/);
   assert.match(mediaHandler, /fetch\(request, \{ cache: "no-store" \}\)/);
   assert.match(mediaHandler, /isCacheableImage\(response\)/);
   assert.match(mediaHandler, /cache\.match\(request\)/);
